@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>File Portal — Login / Register Demo</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--muted:#98a0b3;--accent:#6ee7b7}
+    *{box-sizing:border-box;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#071027 0%, #071833 100%);color:#e6eef6}
+    .container{width:980px;max-width:94%;display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:start}
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:28px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted);font-size:13px}
+    form{display:flex;flex-direction:column;gap:12px}
+    label{font-size:13px;color:var(--muted)}
+    input[type=text],input[type=password],input[type=email]{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    button{padding:10px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,#36d399,#06b6d4);color:#032;cursor:pointer;font-weight:600}
+    .muted{color:var(--muted);font-size:13px}
+    .switch{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;text-align:center;cursor:pointer}
+    .small{font-size:13px;color:var(--muted)}
+    .actions{display:flex;gap:8px}
+    .linkbox{background:#041826;padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.02)}
+    .success{color:var(--accent)}
+    .error{color:#ff7b7b}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .right{display:flex;gap:8px}
+    a.btn{display:inline-block;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);text-decoration:none;color:var(--muted)}
+    .hidden{display:none}
+    @media (max-width:900px){.container{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="panel" id="authPanel">
+      <div class="topbar">
+        <div>
+          <h1>File Portal Demo</h1>
+          <p class="lead">Register a local account (stored in your browser) and log in to see the protected link.</p>
+        </div>
+        <div class="right">
+          <div id="statusLine" class="muted">Offline demo • client-side only</div>
+        </div>
+      </div>
+
+      <div id="forms">
+        <!-- Register -->
+        <div id="registerView">
+          <form id="registerForm">
+            <label>Username</label>
+            <input type="text" id="regUser" autocomplete="username" required />
+            <label>Email (optional)</label>
+            <input type="email" id="regEmail" autocomplete="email" />
+            <label>Password</label>
+            <input type="password" id="regPass" autocomplete="new-password" required />
+            <label>Confirm password</label>
+            <input type="password" id="regPass2" autocomplete="new-password" required />
+            <div class="actions">
+              <button type="submit">Create account</button>
+              <div class="switch" id="gotoLogin">Already have an account? Log in</div>
+            </div>
+            <div id="regMsg" class="small"></div>
+          </form>
+        </div>
+
+        <!-- Login -->
+        <div id="loginView" class="hidden">
+          <form id="loginForm">
+            <label>Username</label>
+            <input type="text" id="loginUser" autocomplete="username" required />
+            <label>Password</label>
+            <input type="password" id="loginPass" autocomplete="current-password" required />
+            <div class="actions">
+              <button type="submit">Sign in</button>
+              <div class="switch" id="gotoRegister">Create an account</div>
+            </div>
+            <div id="loginMsg" class="small"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="dashboardPanel" style="display:none">
+      <div class="topbar">
+        <div>
+          <h1 id="dashTitle">Welcome</h1>
+          <p class="lead">Dashboard — protected area</p>
+        </div>
+        <div class="right">
+          <a class="btn" id="logoutBtn">Sign out</a>
+        </div>
+      </div>
+
+      <div>
+        <p class="small">Below is the folder link you asked to show after login.</p>
+        <div class="linkbox" id="driveBox">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <div style="font-weight:600">Shared Drive Folder</div>
+              <div id="driveUrl" style="color:var(--muted);word-break:break-all;margin-top:6px">https://drive.google.com/drive/folders/1KN9GFK4wptipj1ypCQEHcVIXI8gNQf9F?usp=drive_link</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+              <button id="openDrive">Open</button>
+              <button id="copyDrive" style="background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <hr style="margin:18px 0;border:none;border-top:1px solid rgba(255,255,255,0.02)" />
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>Optional: Upload files</strong>
+              <div class="small">This demo shows a client-side file picker. To actually upload to a server (Cloudflare R2 via Worker), uncomment and configure the fetch target below.</div>
+            </div>
+          </div>
+
+          <form id="uploadForm" style="margin-top:12px">
+            <input type="file" id="fileInput" multiple />
+            <div style="height:8px"></div>
+            <div style="display:flex;gap:8px">
+              <button type="submit">Upload (demo)</button>
+              <button type="button" id="clearFiles" class="btn">Clear</button>
+            </div>
+            <div id="uploadMsg" class="small"></div>
+            <div id="uploadList" style="margin-top:10px"></div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  Client-side auth (demo):
+  - Accounts stored in localStorage under key "demo_users" as:
+    { username: { salt: base64, hash: base64, email } }
+  - Password hashing: PBKDF2 (SHA-256) with 100k iterations (browser subtle)
+  Note: This is a demo. For real apps, use a server-side auth system.
+*/
+
+const DRIVE_LINK = "https://drive.google.com/drive/folders/1KN9GFK4wptipj1ypCQEHcVIXI8gNQf9F?usp=drive_link";
+
+const els = {
+  registerView: document.getElementById('registerView'),
+  loginView: document.getElementById('loginView'),
+  registerForm: document.getElementById('registerForm'),
+  loginForm: document.getElementById('loginForm'),
+  regMsg: document.getElementById('regMsg'),
+  loginMsg: document.getElementById('loginMsg'),
+  gotoLogin: document.getElementById('gotoLogin'),
+  gotoRegister: document.getElementById('gotoRegister'),
+  authPanel: document.getElementById('authPanel'),
+  dashboardPanel: document.getElementById('dashboardPanel'),
+  dashTitle: document.getElementById('dashTitle'),
+  driveUrl: document.getElementById('driveUrl'),
+  openDrive: document.getElementById('openDrive'),
+  copyDrive: document.getElementById('copyDrive'),
+  logoutBtn: document.getElementById('logoutBtn'),
+  uploadForm: document.getElementById('uploadForm'),
+  fileInput: document.getElementById('fileInput'),
+  uploadMsg: document.getElementById('uploadMsg'),
+  uploadList: document.getElementById('uploadList'),
+  clearFiles: document.getElementById('clearFiles')
+};
+
+els.driveUrl.textContent = DRIVE_LINK;
+
+// Basic UI switches
+els.gotoLogin.onclick = () => { els.registerView.classList.add('hidden'); els.loginView.classList.remove('hidden'); clearMessages(); }
+els.gotoRegister.onclick = () => { els.loginView.classList.add('hidden'); els.registerView.classList.remove('hidden'); clearMessages(); }
+
+function clearMessages(){
+  els.regMsg.textContent = ''; els.loginMsg.textContent = ''; els.uploadMsg.textContent = '';
+}
+
+/* --- Storage helpers --- */
+const STORAGE_KEY = 'demo_users_v1';
+function loadUsers(){ try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch(e){ return {}; } }
+function saveUsers(u){ localStorage.setItem(STORAGE_KEY, JSON.stringify(u)); }
+
+/* --- WebCrypto PBKDF2 hashing --- */
+async function randomSalt(len = 16){
+  const b = crypto.getRandomValues(new Uint8Array(len));
+  return btoa(String.fromCharCode(...b));
+}
+function base64ToArrayBuffer(base64){
+  const binary = atob(base64); const len = binary.length; const bytes = new Uint8Array(len);
+  for (let i=0;i<len;i++) bytes[i]=binary.charCodeAt(i);
+  return bytes.buffer;
+}
+function arrayBufferToBase64(buf){
+  const bytes = new Uint8Array(buf); let bin='';
+  for (let i=0;i<bytes.byteLength;i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+async function deriveKey(password, saltBase64, iterations = 100000){
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), {name:'PBKDF2'}, false, ['deriveBits']);
+  const salt = base64ToArrayBuffer(saltBase64);
+  const derived = await crypto.subtle.deriveBits({name:'PBKDF2', salt, iterations, hash:'SHA-256'}, key, 256);
+  return arrayBufferToBase64(derived);
+}
+
+/* --- Register --- */
+els.registerForm.onsubmit = async (e) => {
+  e.preventDefault();
+  els.regMsg.textContent = '';
+  const username = document.getElementById('regUser').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const p1 = document.getElementById('regPass').value;
+  const p2 = document.getElementById('regPass2').value;
+  if (!username || !p1) { els.regMsg.textContent = 'Username and password are required'; els.regMsg.className='error'; return; }
+  if (p1 !== p2) { els.regMsg.textContent = 'Passwords do not match'; els.regMsg.className='error'; return; }
+
+  const users = loadUsers();
+  if (users[username]) { els.regMsg.textContent = 'Username already exists'; els.regMsg.className='error'; return; }
+
+  const salt = await randomSalt(16);
+  const hash = await deriveKey(p1, salt);
+  users[username] = { salt, hash, email, created: Date.now() };
+  saveUsers(users);
+  els.regMsg.textContent = 'Account created. You can now log in.'; els.regMsg.className='success';
+  // switch to login after brief delay
+  setTimeout(()=>{ els.registerView.classList.add('hidden'); els.loginView.classList.remove('hidden'); clearInputs(); }, 900);
+};
+
+/* --- Login --- */
+els.loginForm.onsubmit = async (e) => {
+  e.preventDefault();
+  els.loginMsg.textContent = '';
+  const username = document.getElementById('loginUser').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if (!username || !pass) { els.loginMsg.textContent = 'Enter username and password'; els.loginMsg.className='error'; return; }
+  const users = loadUsers();
+  const record = users[username];
+  if (!record) { els.loginMsg.textContent = 'Invalid credentials'; els.loginMsg.className='error'; return; }
+  const derived = await deriveKey(pass, record.salt);
+  if (derived !== record.hash){ els.loginMsg.textContent = 'Invalid credentials'; els.loginMsg.className='error'; return; }
+
+  // success: create session in sessionStorage
+  sessionStorage.setItem('demo_session', JSON.stringify({ username, loginAt: Date.now() }));
+  showDashboard(username);
+};
+
+function clearInputs(){
+  document.querySelectorAll('input').forEach(i=>i.value='');
+}
+
+/* --- Dashboard / session --- */
+function showDashboard(username){
+  els.authPanel.style.display = 'none';
+  els.dashboardPanel.style.display = 'block';
+  els.dashTitle.textContent = 'Welcome, ' + username;
+  els.driveUrl.textContent = DRIVE_LINK;
+  clearMessages();
+  // pre-fill upload list
+  els.uploadList.innerHTML = '';
+}
+
+function signOut(){
+  sessionStorage.removeItem('demo_session');
+  els.authPanel.style.display = ''; els.dashboardPanel.style.display = 'none';
+  clearInputs();
+}
+
+// on load: restore session if present
+(function init(){
+  const s = sessionStorage.getItem('demo_session');
+  if (s){
+    try {
+      const obj = JSON.parse(s);
+      if (obj && obj.username) { showDashboard(obj.username); }
+    } catch(e){}
+  }
+})();
+
+els.logoutBtn.onclick = signOut;
+els.openDrive.onclick = () => { window.open(DRIVE_LINK, '_blank'); };
+els.copyDrive.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(DRIVE_LINK);
+    els.uploadMsg.textContent = 'Link copied to clipboard';
+    els.uploadMsg.className = 'small success';
+    setTimeout(()=>{ els.uploadMsg.textContent=''; }, 1800);
+  } catch(e){
+    els.uploadMsg.textContent = 'Failed to copy';
+    els.uploadMsg.className = 'small error';
+  }
+};
+
+/* --- Upload demo (client only). For real uploads:
+   - POST multipart/form-data to your Cloudflare Worker /upload endpoint.
+   - Include Authorization header: "Bearer <API_KEY>"
+   - Example (uncomment and configure in the form submit handler below)
+*/
+els.uploadForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const files = els.fileInput.files;
+  if (!files || files.length === 0) { els.uploadMsg.textContent = 'Pick one or more files'; els.uploadMsg.className='error'; return; }
+  els.uploadMsg.textContent = 'Preparing...'; els.uploadMsg.className='small';
+  els.uploadList.innerHTML = '';
+  // Show list
+  for (const f of files) {
+    const line = document.createElement('div');
+    line.textContent = `${f.name} — ${Math.round(f.size/1024)} KB`;
+    els.uploadList.appendChild(line);
+  }
+
+  // Demo: no network. To actually upload, do something like:
+  /*
+  const form = new FormData();
+  form.append('user', JSON.parse(sessionStorage.getItem('demo_session')).username);
+  for (const f of files) form.append('file', f, f.name);
+
+  // Replace WORKER_URL and API_KEY with your worker endpoint and key
+  const WORKER_URL = 'https://your-worker.example.com/upload';
+  const API_KEY = 'YOUR_API_KEY_HERE';
+
+  try {
+    const resp = await fetch(WORKER_URL, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + API_KEY },
+      body: form
+    });
+    if (!resp.ok) throw new Error('Upload failed: ' + resp.status);
+    const json = await resp.json();
+    els.uploadMsg.textContent = 'Upload completed';
+    console.log('uploaded', json);
+  } catch(err){
+    els.uploadMsg.textContent = 'Upload error: ' + err.message;
+    els.uploadMsg.className = 'small error';
+  }
+  */
+
+  els.uploadMsg.textContent = 'Files ready (demo only). To upload, configure the Cloudflare Worker URL in the code.';
+  els.uploadMsg.className = 'small success';
+};
+
+els.clearFiles.onclick = () => { els.fileInput.value=''; els.uploadList.innerHTML=''; els.uploadMsg.textContent=''; };
+</script>
+</body>
+</html>
